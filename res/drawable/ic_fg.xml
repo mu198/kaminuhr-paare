@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- zwei Karten mit derselben Flamme -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:rotation="-9" android:pivotX="42" android:pivotY="54">
+        <path android:fillColor="#F0C98C" android:pathData="M30,35 L50,35 Q54,35 54,39 L54,69 Q54,73 50,73 L30,73 Q26,73 26,69 L26,39 Q26,35 30,35 Z"/>
+    </group>
+    <group android:rotation="7" android:pivotX="66" android:pivotY="54">
+        <path android:fillColor="#FFF8EC" android:pathData="M56,35 L76,35 Q80,35 80,39 L80,69 Q80,73 76,73 L56,73 Q52,73 52,69 L52,39 Q52,35 56,35 Z"/>
+    </group>
+    <group android:rotation="-9" android:pivotX="42" android:pivotY="54">
+        <group android:translateX="14.300" android:translateY="28" android:scaleX=".48" android:scaleY=".48">
+            <path android:fillColor="#E0701A" android:pathData="M54,26 C60,38 72,44 72,62 C72,74 64,82 54,82 C44,82 36,74 36,62 C36,52 42,47 45,40 C47,47 50,50 52,50 C51,42 52,33 54,26 Z"/>
+        </group>
+    </group>
+    <group android:rotation="7" android:pivotX="66" android:pivotY="54">
+        <group android:translateX="40.100" android:translateY="28" android:scaleX=".48" android:scaleY=".48">
+            <path android:fillColor="#E0701A" android:pathData="M54,26 C60,38 72,44 72,62 C72,74 64,82 54,82 C44,82 36,74 36,62 C36,52 42,47 45,40 C47,47 50,50 52,50 C51,42 52,33 54,26 Z"/>
+        </group>
+    </group>
+</vector>

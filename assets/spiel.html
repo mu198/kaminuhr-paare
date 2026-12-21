@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Kaminuhr Paare</title>
+<style>
+  /* Farben und Raum wie in der Kaminuhr: Holz, Kaminlicht, Creme */
+  :root { --creme: #ffe9cc; --gold: #ffd27a; --rand: #7a4a2a; --e: 1vmin; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #140c08; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--creme); }
+  .raum { position: fixed; inset: 0; background:
+      radial-gradient(70% 60% at 50% 104%, rgba(255,140,50,.38) 0%, rgba(255,110,40,0) 72%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 2px, transparent 2px 60px),
+      linear-gradient(180deg, #2a1a12 0%, #3a2418 62%, #23160f 100%); }
+  .seite { position: fixed; inset: 0; display: flex; flex-direction: column; padding: calc(3 * var(--e)); }
+  .seite[hidden] { display: none; }
+  .seite:not([hidden]) { animation: ein .5s ease-out; }
+  @keyframes ein { from { opacity: 0; } }
+  button { font: 600 max(18px, calc(3 * var(--e))) "Segoe UI", system-ui, sans-serif; color: var(--creme); background: #4a2c18; border: 2px solid var(--rand);
+    border-radius: calc(2 * var(--e)); padding: calc(1.6 * var(--e)) calc(3 * var(--e)); cursor: pointer; min-height: 56px; }
+  button:active { background: #6a4222; }
+  button:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+  button.haupt { background: var(--gold); color: #2a1608; border-color: #fff0c8; font-size: max(24px, calc(4.6 * var(--e))); padding: calc(2 * var(--e)) calc(9 * var(--e)); }
+  button.haupt:active { background: #ffe2a6; }
+  button.leise { background: none; border-color: transparent; color: rgba(255,226,191,.62); font-weight: 400; font-size: max(15px, calc(2 * var(--e))); }
+
+  /* Startseite */
+  #start { align-items: center; justify-content: space-between; text-align: center; overflow: auto; }
+  .uhrzeit { font-size: calc(9 * var(--e)); line-height: 1; letter-spacing: .04em; color: #ffe2bf; text-shadow: 0 2px 16px rgba(0,0,0,.6); }
+  .tag { font-size: calc(2.8 * var(--e)); font-weight: 600; margin-top: calc(.8 * var(--e)); }
+  h2 { font-size: max(22px, calc(3.6 * var(--e))); font-weight: 600; margin: 0 0 calc(1.8 * var(--e)); }
+  .reihe { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(2 * var(--e)); }
+  .wahl { background: rgba(16,10,6,.55); border: 4px solid rgba(255,226,191,.2); color: #fff3e2; }
+  .wahl[aria-checked="true"] { border-color: var(--gold); background: #5a3a1e; box-shadow: 0 0 calc(3 * var(--e)) rgba(255,190,90,.35); }
+  #themen .wahl { width: calc(23 * var(--e)); padding: calc(1.6 * var(--e)) calc(.6 * var(--e)); font-size: max(17px, calc(2.6 * var(--e))); display: flex; flex-direction: column; align-items: center; gap: calc(1 * var(--e)); }
+  #themen img, #themen svg { width: calc(12 * var(--e)); height: calc(12 * var(--e)); display: block; }
+  #anzahl .wahl { width: calc(14 * var(--e)); height: calc(12 * var(--e)); padding: 0; font-size: max(26px, calc(5.6 * var(--e))); }
+  .fuss { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(2 * var(--e)); }
+  .fuss > :first-child { justify-self: start; } .fuss > :last-child { justify-self: end; }
+
+  /* Spiel */
+  .kopf { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(2 * var(--e)); margin-bottom: calc(2 * var(--e)); }
+  .kopf > :first-child { justify-self: start; } .kopf > :last-child { justify-self: end; }
+  .kopf .klein { font-size: calc(5 * var(--e)); color: #ffe2bf; }
+  #ansage { font-size: max(20px, calc(3.6 * var(--e))); font-weight: 600; text-align: center; }
+  @media (orientation: portrait) {
+    .kopf { grid-template-columns: 1fr auto; } #ansage { grid-column: 1 / -1; grid-row: 2; min-height: 2.6em; display: grid; place-items: center; }
+  }
+  #tisch { flex: 1; min-height: 0; display: grid; place-content: center; }
+  .karte { min-height: 0; padding: 0; border: 0; background: none; border-radius: 7%; perspective: 1200px; position: relative; }
+  .karte:active { background: none; }
+  .dreh { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s ease-in-out; }
+  .karte.auf .dreh { transform: rotateY(180deg); }
+  .vorn, .hinten { position: absolute; inset: 0; border-radius: 7%; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .hinten { background: radial-gradient(circle at 50% 42%, #b4532a 0%, #8c3a1c 70%); border: max(3px, calc(.7 * var(--e))) solid #f0c98c; display: grid; place-items: center; }
+  .hinten svg { width: 46%; height: 46%; }
+  .vorn { transform: rotateY(180deg); background: #fff8ec; border: max(3px, calc(.7 * var(--e))) solid #fff8ec; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #2a1608; }
+  .vorn img { width: 74%; height: 74%; object-fit: contain; }
+  .vorn.name img { height: 70%; margin-top: 3%; }
+  .vorn.foto img { width: 100%; height: 100%; flex: 1; min-height: 0; margin: 0; }
+  .vorn.foto.voll img { object-fit: cover; object-position: 50% 30%; }
+  .vorn span { flex: none; font-weight: 700; line-height: 1.15; padding: 1% 3% 3%; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .karte.paar .vorn, .karte.gewaehlt .vorn { border-color: #f2a51e; box-shadow: 0 0 calc(3.4 * var(--e)) rgba(255,190,80,.75); }
+  /* sanfte Hilfe: das gesuchte Bild leuchtet langsam auf */
+  .karte.hilfe::after { content: ""; position: absolute; inset: calc(-.8 * var(--e)); border-radius: 9%; border: calc(.9 * var(--e)) solid var(--gold); box-shadow: 0 0 calc(4 * var(--e)) rgba(255,210,122,.9); animation: atmen 3.2s ease-in-out infinite alternate; pointer-events: none; }
+  @keyframes atmen { from { opacity: .1; } to { opacity: 1; } }
+
+  /* Ende */
+  #ende { align-items: center; justify-content: space-evenly; text-align: center; }
+  #ende h1 { font-size: calc(9 * var(--e)); margin: 0; font-weight: 600; color: #ffe2bf; text-shadow: 0 0 24px rgba(255,150,60,.55); }
+  #ende p { font-size: max(20px, calc(3.6 * var(--e))); margin: calc(1.4 * var(--e)) 0 0; }
+  #gefunden { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(2 * var(--e)); }
+  #gefunden .vorn { position: static; transform: none; width: var(--g); height: var(--g); font-size: calc(var(--g) * .1); }
+
+  /* Personal */
+  #personal { background: #160d08; overflow: auto; align-items: center; font-size: max(17px, calc(2.4 * var(--e))); }
+  #personal > div { width: min(900px, 100%); }
+  .punkt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 0; border-bottom: 1px solid rgba(255,226,191,.18); }
+  .punkt > div:first-child { flex: 1 1 300px; }
+  .punkt small { display: block; opacity: .78; font-size: .84em; margin-top: 4px; line-height: 1.4; }
+  .punkt button { font-size: 1em; }
+  .punkt .wahl { border-width: 3px; padding: 10px 18px; }
+</style>
+</head>
+<body>
+<div class="raum"></div>
+
+<main class="seite" id="start">
+  <div><div class="uhrzeit" data-uhr></div><div class="tag" id="tag"></div></div>
+  <section><h2 id="h1">Welche Bilder möchten Sie?</h2><div class="reihe" id="themen" role="radiogroup" aria-labelledby="h1"></div></section>
+  <section><h2 id="h2">Wie viele Paare?</h2><div class="reihe" id="anzahl" role="radiogroup" aria-labelledby="h2"></div></section>
+  <div class="fuss"><button id="beenden">Beenden</button><button class="haupt" id="los">Spielen</button><button class="leise" id="personalKnopf">Personal</button></div>
+</main>
+
+<main class="seite" id="spiel" hidden>
+  <div class="kopf"><button id="zurueck">Zurück</button><div id="ansage" aria-live="polite"></div><div class="klein" data-uhr></div></div>
+  <div id="tisch"></div>
+</main>
+
+<main class="seite" id="ende" hidden>
+  <div><h1>Schön gemacht!</h1><p>Sie haben alle Paare gefunden.</p></div>
+  <div id="gefunden"></div>
+  <div class="reihe"><button class="haupt" id="nochmal">Noch einmal</button><button id="andere">Andere Bilder</button></div>
+</main>
+
+<main class="seite" id="personal" hidden>
+  <div>
+    <h2>Einstellungen fürs Personal</h2>
+    <div class="punkt"><div>Eigene Fotos<small id="fotoStand"></small></div><div class="reihe"><button id="ordner">Ordner wählen</button><button id="ordnerWeg">Entfernen</button></div></div>
+    <div id="schalter"></div>
+    <div class="punkt" style="border:0"><button class="haupt" id="fertig" style="margin:auto">Fertig</button></div>
+  </div>
+</main>
+<input type="file" id="dateien" accept="image/*" multiple hidden>
+
+<script>
+"use strict";
+// Bilder: Fluent Emoji von Microsoft (MIT), siehe BILDER-LIZENZ. [Datei, Name]
+const THEMEN = {
+  tiere: { name: "Tiere", bilder: [["dog-face", "Hund"], ["cat", "Katze"], ["horse", "Pferd"], ["cow", "Kuh"], ["pig", "Schwein"], ["rooster", "Hahn"], ["duck", "Ente"], ["owl", "Eule"], ["butterfly", "Schmetterling"], ["lady-beetle", "Marienkäfer"], ["hedgehog", "Igel"], ["ewe", "Schaf"]] },
+  garten: { name: "Garten", bilder: [["sunflower", "Sonnenblume"], ["rose", "Rose"], ["tulip", "Tulpe"], ["four-leaf-clover", "Glücksklee"], ["mushroom", "Pilz"], ["deciduous-tree", "Baum"], ["sun", "Sonne"], ["rainbow", "Regenbogen"], ["honeybee", "Biene"], ["snail", "Schnecke"], ["maple-leaf", "Ahornblatt"], ["basket", "Korb"]] },
+  kueche: { name: "Obst & Gemüse", bilder: [["red-apple", "Apfel"], ["pear", "Birne"], ["cherries", "Kirschen"], ["strawberry", "Erdbeere"], ["grapes", "Trauben"], ["lemon", "Zitrone"], ["banana", "Banane"], ["carrot", "Möhre"], ["tomato", "Tomate"], ["ear-of-corn", "Mais"], ["onion", "Zwiebel"], ["potato", "Kartoffel"]] },
+  zuhause: { name: "Zuhause", bilder: [["teapot", "Teekanne"], ["hot-beverage", "Kaffee"], ["bread", "Brot"], ["shortcake", "Torte"], ["radio", "Radio"], ["telephone", "Telefon"], ["key", "Schlüssel"], ["mantelpiece-clock", "Uhr"], ["umbrella", "Schirm"], ["chair", "Stuhl"], ["yarn", "Wolle"], ["closed-book", "Buch"]] },
+  weihnachten: { name: "Weihnachten", bilder: [["christmas-tree", "Christbaum"], ["snowman", "Schneemann"], ["bell", "Glocke"], ["wrapped-gift", "Geschenk"], ["star", "Stern"], ["snowflake", "Schneeflocke"], ["candle", "Kerze"], ["cookie", "Plätzchen"], ["deer", "Reh"], ["santa-claus", "Nikolaus"], ["sled", "Schlitten"], ["gloves", "Handschuhe"]] },
+};
+const PAARE = [2, 3, 4, 6, 8];
+const HILFE_NACH = 12000, RUHE_SPIEL = 15 * 60000, RUHE_START = 5 * 60000;
+const $ = id => document.getElementById(id);
+const G = window.Geraet; // Android-Bruecke; im Browser nicht vorhanden
+
+// ---------- Einstellungen ----------
+const E = Object.assign({ thema: "tiere", paare: 3, offen: false, zu: 0, hilfe: true, namen: true }, (() => { try { return JSON.parse(localStorage.getItem("paare")) || {}; } catch (e) { return {}; } })());
+const merken = () => { try { localStorage.setItem("paare", JSON.stringify(E)); } catch (e) { } };
+let fotos = []; // [{id, name}], Bilddaten kommen erst beim Spielen
+const mischen = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const bildUrl = d => (window.BILDER && window.BILDER[d]) || "bilder/" + d + ".svg";
+const FOTO_SYMBOL = '<svg viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="2.5" fill="#fff8ec"/><rect x="5.5" y="7.500" width="21" height="17" fill="#9fc6dd"/><path d="M5.500 24.500l7-9 5 6 3-3.500 6 6.500z" fill="#5c8a4a"/><circle cx="21" cy="12" r="2.400" fill="#ffd27a"/></svg>';
+const FLAMME = '<svg viewBox="30 22 48 66" aria-hidden="true"><path fill="#ffb347" d="M54,26 C60,38 72,44 72,62 C72,74 64,82 54,82 C44,82 36,74 36,62 C36,52 42,47 45,40 C47,47 50,50 52,50 C51,42 52,33 54,26 Z"/><path fill="#fff0b8" d="M54,52 C59,60 63,63 63,70 C63,76 59,80 54,80 C49,80 45,76 45,70 C45,64 50,60 54,52 Z"/></svg>';
+
+// ---------- Seiten ----------
+let seite = "start", ruheUhr;
+function zeige(s) {
+  seite = s; clearTimeout(hilfeUhr);
+  for (const x of ["start", "spiel", "ende", "personal"]) $(x).hidden = x !== s;
+  if (s === "start") startBauen();
+  if (s === "personal") personalBauen();
+  ruhe();
+}
+// Ohne Beruehrung: erst zur Startseite, dann schliesst sich das Spiel und der Kamin ist wieder zu sehen
+function ruhe() {
+  clearTimeout(ruheUhr);
+  ruheUhr = setTimeout(() => seite === "start" ? schliessen() : zeige("start"), seite === "spiel" ? RUHE_SPIEL : RUHE_START);
+}
+addEventListener("pointerdown", ruhe, true);
+function schliessen() { if (G) G.beenden(); }
+
+function uhr() {
+  const j = new Date(), h = j.getHours();
+  const t = String(h).padStart(2, "0") + ":" + String(j.getMinutes()).padStart(2, "0");
+  document.querySelectorAll("[data-uhr]").forEach(e => e.textContent = t);
+  const tagName = j.toLocaleDateString("de-DE", { weekday: "long" });
+  const zeit = h < 5 ? "nacht" : h < 10 ? "morgen" : h < 12 ? "vormittag" : h < 14 ? "mittag" : h < 18 ? "nachmittag" : h < 22 ? "abend" : "nacht";
+  $("tag").textContent = "Es ist " + tagName + zeit + ", " + j.toLocaleDateString("de-DE", { day: "numeric", month: "long" });
+}
+uhr(); setInterval(uhr, 5000);
+
+// ---------- Startseite ----------
+function themenListe() {
+  const j = new Date(), m = j.getMonth(), t = j.getDate(), l = ["tiere", "garten", "kueche", "zuhause"];
+  if ((m === 10 && t >= 15) || m === 11 || (m === 0 && t <= 6)) l.push("weihnachten");
+  if (fotos.length >= 2) l.push("fotos");
+  return l;
+}
+function wahlKnopf(inhalt, an, tun) {
+  const b = document.createElement("button");
+  b.className = "wahl"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", an); b.innerHTML = inhalt; b.onclick = tun;
+  return b;
+}
+function startBauen() {
+  const l = themenListe();
+  if (!l.includes(E.thema)) E.thema = "tiere";
+  $("themen").replaceChildren(...l.map(k => {
+    const t = THEMEN[k];
+    return wahlKnopf((t ? `<img alt="" src="${bildUrl(t.bilder[0][0])}">` : FOTO_SYMBOL) + `<span>${t ? t.name.replace("&", "&amp;") : "Eigene Fotos"}</span>`, k === E.thema, () => { E.thema = k; merken(); startBauen(); });
+  }));
+  const moeglich = PAARE.filter(p => E.thema !== "fotos" || p <= fotos.length);
+  const gilt = moeglich.includes(E.paare) ? E.paare : moeglich[moeglich.length - 1];
+  E.paare = gilt;
+  $("anzahl").replaceChildren(...moeglich.map(p => wahlKnopf(p, p === gilt, () => { E.paare = p; merken(); startBauen(); })));
+}
+$("los").onclick = $("nochmal").onclick = () => spielen();
+$("andere").onclick = $("zurueck").onclick = () => zeige("start");
+$("beenden").onclick = schliessen;
+if (!G) $("beenden").style.visibility = "hidden";
+
+// ---------- Fotos ----------
+const warten = new Map();
+// Antworten der Android-App
+window.fotosDa = l => { fotos = l; if (seite === "start") startBauen(); if (seite === "personal") personalBauen(); };
+window.fotoDa = (id, daten) => { const w = warten.get(id); warten.delete(id); if (w) w(daten); };
+window.personalDa = () => zeige("personal");
+window.zurueckTaste = () => { if (seite === "start") schliessen(); else zeige("start"); };
+const holeFoto = f => f.url ? Promise.resolve(f.url) : new Promise(r => { warten.set(f.id, r); G.foto(f.id); });
+// Dateiname als Bildunterschrift, aber keine Kameranamen wie IMG_2034
+function fotoName(n) {
+  n = n.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
+  return /\d{3}|^(img|dsc|pxl|image|foto|bild|screenshot|photo)\b/i.test(n) ? "" : n;
+}
+const form = url => new Promise(r => { const i = new Image(); i.onload = () => r(i.width / i.height); i.onerror = () => r(0); i.src = url; });
+
+let zuletzt = [];
+async function motive(n) {
+  if (E.thema !== "fotos") {
+    // moeglichst andere Bilder als in der letzten Runde
+    const b = mischen(THEMEN[E.thema].bilder.slice()).sort((x, y) => zuletzt.includes(x[0]) - zuletzt.includes(y[0])).slice(0, n);
+    zuletzt = b.map(x => x[0]);
+    return b.map(([d, name]) => ({ url: bildUrl(d), name }));
+  }
+  const l = [];
+  for (const f of mischen(fotos.slice()).sort((x, y) => zuletzt.includes(x.id) - zuletzt.includes(y.id))) {
+    if (l.length === n) break;
+    const url = await holeFoto(f), v = url ? await form(url) : 0;
+    if (v) l.push({ id: f.id, url, name: fotoName(f.name), foto: true, voll: v > .7 && v < 1.4 });
+  }
+  zuletzt = l.map(x => x.id);
+  return l;
+}
+
+// ---------- Spiel ----------
+let karten = [], offen = [], hilfeUhr, zuUhr, gesperrtBis = 0, runde = 0;
+const sage = t => { $("ansage").textContent = t; };
+function vorderseite(m) {
+  const v = document.createElement("div"), i = new Image(), name = E.namen && m.name;
+  v.className = "vorn" + (name ? " name" : "") + (m.foto ? " foto" : "") + (m.voll ? " voll" : "");
+  i.src = m.url; i.alt = m.name || "Foto"; i.draggable = false; v.append(i);
+  if (name) { const s = document.createElement("span"); s.textContent = m.name; v.append(s); }
+  return v;
+}
+async function spielen() {
+  const r = ++runde;
+  clearTimeout(zuUhr); offen = []; karten = []; gesperrtBis = 0;
+  $("tisch").replaceChildren(); zeige("spiel");
+  sage(E.thema === "fotos" ? "Die Fotos werden geholt …" : "");
+  const m = await motive(E.paare);
+  if (r !== runde || seite !== "spiel") return;
+  if (m.length < 2) { sage("Die Fotos lassen sich gerade nicht öffnen."); return; }
+  karten = mischen([...m, ...m].map(motiv => ({ motiv, paar: false })));
+  karten.forEach((k, nr) => {
+    const b = document.createElement("button"), d = document.createElement("div"), h = document.createElement("div");
+    b.className = "karte"; d.className = "dreh"; h.className = "hinten"; h.innerHTML = FLAMME;
+    d.append(h, vorderseite(k.motiv)); b.append(d); k.el = b; k.nr = nr + 1;
+    b.onclick = e => { e.stopPropagation(); tippen(k); };
+    zustand(k); $("tisch").append(b);
+  });
+  auslegen(); sage(E.offen ? "Welche zwei Bilder sind gleich?" : "Tippen Sie auf eine Karte.");
+}
+function zustand(k) {
+  const auf = E.offen || k.paar || offen.includes(k);
+  k.el.classList.toggle("auf", auf);
+  k.el.classList.toggle("paar", k.paar);
+  k.el.classList.toggle("gewaehlt", E.offen && offen.includes(k));
+  k.el.setAttribute("aria-label", "Karte " + k.nr + (auf ? ": " + (k.motiv.name || "Foto") : ", verdeckt"));
+}
+function ohneHilfe() { clearTimeout(hilfeUhr); karten.forEach(k => k.el.classList.remove("hilfe")); }
+function zudecken() {
+  clearTimeout(zuUhr); const l = offen; offen = []; l.forEach(zustand);
+  sage(E.offen ? "Welche zwei Bilder sind gleich?" : "Tippen Sie auf eine Karte.");
+}
+function tippen(k) {
+  const jetzt = performance.now();
+  if (jetzt < gesperrtBis) return; // zitternde Hand, Doppeltipp
+  if (offen.length === 2) { const war = offen.includes(k); zudecken(); if (war || !k) return; }
+  if (!k || k.paar || offen.includes(k)) return;
+  ohneHilfe(); offen.push(k); zustand(k); gesperrtBis = jetzt + 400;
+  const name = k.motiv.name ? k.motiv.name + ". " : "";
+  if (offen.length === 1) {
+    sage(name + "Wo ist das gleiche Bild?");
+    if (E.hilfe) hilfeUhr = setTimeout(() => karten.find(x => x !== k && x.motiv === k.motiv).el.classList.add("hilfe"), HILFE_NACH);
+    return;
+  }
+  if (offen[0].motiv === offen[1].motiv) {
+    offen.forEach(x => x.paar = true); offen.forEach(zustand); offen = [];
+    sage(name + "Schön, das ist ein Paar!");
+    if (karten.every(x => x.paar)) { const r = runde; setTimeout(() => { if (r === runde && seite === "spiel") endeZeigen(); }, 2600); }
+    return;
+  }
+  gesperrtBis = jetzt + 1300; // beide Bilder in Ruhe ansehen
+  sage("Zwei verschiedene Bilder. Tippen Sie einfach weiter.");
+  if (E.offen) zuUhr = setTimeout(zudecken, 2500);
+  else if (E.zu) zuUhr = setTimeout(zudecken, E.zu * 1000 + 700);
+}
+$("spiel").addEventListener("click", e => { if (!e.target.closest(".kopf")) tippen(null); });
+
+/** Karten so gross wie moeglich, immer in vollen Reihen. */
+function auslegen() {
+  if (!karten.length || $("spiel").hidden) return;
+  const t = $("tisch"), n = karten.length, abstand = Math.max(10, Math.min(innerWidth, innerHeight) * .025);
+  let s = 0, sp = 1;
+  for (let c = 1; c <= n; c++) {
+    if (n % c) continue;
+    const z = n / c, g = Math.min((t.clientWidth - abstand * (c - 1)) / c, (t.clientHeight - abstand * (z - 1)) / z);
+    if (g > s) { s = g; sp = c; }
+  }
+  s = Math.floor(s);
+  t.style.gap = abstand + "px"; t.style.gridTemplateColumns = `repeat(${sp}, ${s}px)`; t.style.gridAutoRows = s + "px"; t.style.fontSize = "";
+  karten.forEach(k => k.el.querySelector(".vorn").style.fontSize = Math.max(14, s * .1) + "px");
+}
+function gefundenGroesse() {
+  const n = $("gefunden").children.length, spalten = innerWidth > innerHeight ? n : Math.ceil(n / Math.ceil(n / 3));
+  $("gefunden").style.setProperty("--g", Math.floor(Math.min(innerWidth * .9 / spalten - innerWidth * .02, Math.min(innerWidth, innerHeight) * .3)) + "px");
+}
+addEventListener("resize", () => { auslegen(); gefundenGroesse(); });
+function endeZeigen() {
+  $("gefunden").replaceChildren(...[...new Set(karten.map(k => k.motiv))].map(vorderseite));
+  gefundenGroesse(); zeige("ende");
+}
+
+// ---------- Personal ----------
+$("personalKnopf").onclick = () => G ? G.personal() : zeige("personal"); // Android fragt vorher nach der Tablet-PIN
+$("fertig").onclick = () => zeige("start");
+$("ordner").onclick = () => G ? G.ordnerWaehlen() : $("dateien").click();
+$("ordnerWeg").onclick = () => { if (G) G.ordnerWeg(); fotosDa([]); };
+$("dateien").onchange = e => { const l = [...e.target.files].map((f, i) => ({ id: i, name: f.name, url: URL.createObjectURL(f) })); if (l.length) { E.thema = "fotos"; fotosDa(l); } };
+const SCHALTER = [
+  ["offen", "Spielart", "„Offen“ ist leichter: Alle Bilder sind zu sehen, gesucht werden nur die gleichen.", [[false, "Verdeckt"], [true, "Offen"]]],
+  ["zu", "Zwei verschiedene Bilder", "Wie lange sie aufgedeckt bleiben. Gilt für verdeckte Karten.", [[0, "Bis zum nächsten Tippen"], [4, "4 Sekunden"], [8, "8 Sekunden"]]],
+  ["hilfe", "Sanfte Hilfe", "Liegt eine Karte offen und passiert 12 Sekunden nichts, leuchtet das gesuchte Bild langsam auf.", [[true, "An"], [false, "Aus"]]],
+  ["namen", "Namen auf den Karten", "Bei eigenen Fotos gilt der Dateiname, zum Beispiel „Oma Erna.jpg“. Kameranamen wie IMG_2034 werden nicht gezeigt.", [[true, "An"], [false, "Aus"]]],
+];
+function personalBauen() {
+  $("fotoStand").textContent = fotos.length >= 2 ? fotos.length + " Fotos gefunden. Sie stehen auf der Startseite unter „Eigene Fotos“."
+    : fotos.length ? "Nur ein Foto gefunden. Es braucht mindestens zwei." : "Noch keine Fotos. Wählen Sie einen Ordner mit mindestens zwei Bildern. Die Fotos bleiben auf dem Gerät.";
+  $("ordnerWeg").hidden = !fotos.length;
+  $("schalter").replaceChildren(...SCHALTER.map(([k, titel, text, werte]) => {
+    const p = document.createElement("div"), r = document.createElement("div");
+    p.className = "punkt"; p.innerHTML = `<div>${titel}<small>${text}</small></div>`; r.className = "reihe"; r.setAttribute("role", "radiogroup"); r.setAttribute("aria-label", titel);
+    r.append(...werte.map(([w, n]) => wahlKnopf(n, E[k] === w, () => { E[k] = w; merken(); personalBauen(); })));
+    p.append(r); return p;
+  }));
+}
+
+zeige("start");
+if (G) G.fotoListe();
+</script>
+</body>
+</html>

@@ -37,6 +37,8 @@
   #themen .wahl { width: calc(23 * var(--e)); padding: calc(1.6 * var(--e)) calc(.6 * var(--e)); font-size: max(17px, calc(2.6 * var(--e))); display: flex; flex-direction: column; align-items: center; gap: calc(1 * var(--e)); }
   #themen img, #themen svg { width: calc(12 * var(--e)); height: calc(12 * var(--e)); display: block; }
   #anzahl .wahl { width: calc(14 * var(--e)); height: calc(12 * var(--e)); padding: 0; font-size: max(26px, calc(5.6 * var(--e))); }
+  .neben { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(3 * var(--e)) calc(8 * var(--e)); }
+  #werSpielt .wahl { height: calc(12 * var(--e)); padding: 0 calc(3 * var(--e)); font-size: max(20px, calc(3.4 * var(--e))); }
   .fuss { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(2 * var(--e)); }
   .fuss > :first-child { justify-self: start; } .fuss > :last-child { justify-self: end; }
 
@@ -48,7 +50,20 @@
   @media (orientation: portrait) {
     .kopf { grid-template-columns: 1fr auto; } #ansage { grid-column: 1 / -1; grid-row: 2; min-height: 2.6em; display: grid; place-items: center; }
   }
-  #tisch { flex: 1; min-height: 0; display: grid; place-content: center; }
+  #feld { flex: 1; min-height: 0; display: flex; gap: calc(3 * var(--e)); align-items: stretch; }
+  /* zu zweit: links Gold, rechts Blau; wer dran ist, dessen Tafel leuchtet */
+  .tafel { flex: none; align-self: center; width: calc(19 * var(--e)); padding: calc(2 * var(--e)) calc(1 * var(--e)); text-align: center; border-radius: calc(2 * var(--e)); border: calc(.6 * var(--e)) solid rgba(255,226,191,.2); background: rgba(16,10,6,.55); opacity: .6; transition: opacity .5s, border-color .5s, box-shadow .5s; }
+  .tafel[hidden] { display: none; }
+  .tafel b { display: block; font-size: max(20px, calc(4 * var(--e))); color: var(--f); }
+  .tafel strong { display: block; font-size: calc(9 * var(--e)); line-height: 1.1; font-weight: 600; color: #fff3e2; }
+  .tafel span { font-size: max(15px, calc(2.4 * var(--e))); }
+  .tafel.dran { opacity: 1; border-color: var(--f); box-shadow: 0 0 calc(4 * var(--e)) var(--f); }
+  .gold { --f: #ffc04a; } .blau { --f: #6db4ff; }
+  @media (orientation: portrait) {
+    .tafel { width: auto; padding: calc(1 * var(--e)); }
+    #feld { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr); } #tisch { grid-column: 1 / -1; grid-row: 1 / -1; } #feld.zwei #tisch { grid-row: 2; } #tafel0, #tafel1 { grid-row: 1; align-self: stretch; }
+  }
+  #tisch { flex: 1; min-width: 0; min-height: 0; display: grid; place-content: center; }
   .karte { min-height: 0; padding: 0; border: 0; background: none; border-radius: 7%; perspective: 1200px; position: relative; }
   .karte:active { background: none; }
   .dreh { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s ease-in-out; }
@@ -63,6 +78,8 @@
   .vorn.foto.voll img { object-fit: cover; object-position: 50% 30%; }
   .vorn span { flex: none; font-weight: 700; line-height: 1.15; padding: 1% 3% 3%; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .karte.paar .vorn, .karte.gewaehlt .vorn { border-color: #f2a51e; box-shadow: 0 0 calc(3.4 * var(--e)) rgba(255,190,80,.75); }
+  .karte.paar.blau .vorn, #gefunden .blau { border-color: #2f86e0; box-shadow: 0 0 calc(3.4 * var(--e)) rgba(90,170,255,.75); }
+  #gefunden .gold { border-color: #f2a51e; }
   /* sanfte Hilfe: das gesuchte Bild leuchtet langsam auf */
   .karte.hilfe::after { content: ""; position: absolute; inset: calc(-.8 * var(--e)); border-radius: 9%; border: calc(.9 * var(--e)) solid var(--gold); box-shadow: 0 0 calc(4 * var(--e)) rgba(255,210,122,.9); animation: atmen 3.2s ease-in-out infinite alternate; pointer-events: none; }
   @keyframes atmen { from { opacity: .1; } to { opacity: 1; } }
@@ -90,17 +107,24 @@
 <main class="seite" id="start">
   <div><div class="uhrzeit" data-uhr></div><div class="tag" id="tag"></div></div>
   <section><h2 id="h1">Welche Bilder möchten Sie?</h2><div class="reihe" id="themen" role="radiogroup" aria-labelledby="h1"></div></section>
-  <section><h2 id="h2">Wie viele Paare?</h2><div class="reihe" id="anzahl" role="radiogroup" aria-labelledby="h2"></div></section>
+  <div class="neben">
+    <section><h2 id="h2">Wie viele Paare?</h2><div class="reihe" id="anzahl" role="radiogroup" aria-labelledby="h2"></div></section>
+    <section><h2 id="h3">Wer spielt?</h2><div class="reihe" id="werSpielt" role="radiogroup" aria-labelledby="h3"></div></section>
+  </div>
   <div class="fuss"><button id="beenden">Beenden</button><button class="haupt" id="los">Spielen</button><button class="leise" id="personalKnopf">Personal</button></div>
 </main>
 
 <main class="seite" id="spiel" hidden>
   <div class="kopf"><button id="zurueck">Zurück</button><div id="ansage" aria-live="polite"></div><div class="klein" data-uhr></div></div>
-  <div id="tisch"></div>
+  <div id="feld">
+    <div class="tafel gold" id="tafel0" hidden><b>Gold</b><strong>0</strong><span>Paare</span></div>
+    <div id="tisch"></div>
+    <div class="tafel blau" id="tafel1" hidden><b>Blau</b><strong>0</strong><span>Paare</span></div>
+  </div>
 </main>
 
 <main class="seite" id="ende" hidden>
-  <div><h1>Schön gemacht!</h1><p>Sie haben alle Paare gefunden.</p></div>
+  <div><h1>Schön gemacht!</h1><p id="ergebnis"></p></div>
   <div id="gefunden"></div>
   <div class="reihe"><button class="haupt" id="nochmal">Noch einmal</button><button id="andere">Andere Bilder</button></div>
 </main>
@@ -131,7 +155,7 @@ const $ = id => document.getElementById(id);
 const G = window.Geraet; // Android-Bruecke; im Browser nicht vorhanden
 
 // ---------- Einstellungen ----------
-const E = Object.assign({ thema: "tiere", paare: 3, offen: false, zu: 0, hilfe: true, namen: true }, (() => { try { return JSON.parse(localStorage.getItem("paare")) || {}; } catch (e) { return {}; } })());
+const E = Object.assign({ thema: "tiere", paare: 3, zwei: false, offen: false, zu: 0, hilfe: true, namen: true }, (() => { try { return JSON.parse(localStorage.getItem("paare")) || {}; } catch (e) { return {}; } })());
 const merken = () => { try { localStorage.setItem("paare", JSON.stringify(E)); } catch (e) { } };
 let fotos = []; // [{id, name}], Bilddaten kommen erst beim Spielen
 const mischen = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -189,6 +213,7 @@ function startBauen() {
   const gilt = moeglich.includes(E.paare) ? E.paare : moeglich[moeglich.length - 1];
   E.paare = gilt;
   $("anzahl").replaceChildren(...moeglich.map(p => wahlKnopf(p, p === gilt, () => { E.paare = p; merken(); startBauen(); })));
+  $("werSpielt").replaceChildren(...[[false, "Allein"], [true, "Zu zweit"]].map(([w, n]) => wahlKnopf(n, E.zwei === w, () => { E.zwei = w; merken(); startBauen(); })));
 }
 $("los").onclick = $("nochmal").onclick = () => spielen();
 $("andere").onclick = $("zurueck").onclick = () => zeige("start");
@@ -230,6 +255,20 @@ async function motive(n) {
 
 // ---------- Spiel ----------
 let karten = [], offen = [], hilfeUhr, zuUhr, gesperrtBis = 0, runde = 0;
+// Zu zweit: abwechselnd; wer ein Paar findet, ist gleich noch einmal dran
+const SPIELER = [["Gold", "gold"], ["Blau", "blau"]];
+let dran = 0, beginnt = 0, zwei = false;
+const punkte = s => karten.filter(k => k.paar && k.von === s).length / 2;
+function tafeln() {
+  $("feld").classList.toggle("zwei", zwei);
+  SPIELER.forEach((_, s) => {
+    const t = $("tafel" + s), n = punkte(s);
+    t.hidden = !zwei; t.classList.toggle("dran", s === dran);
+    t.querySelector("strong").textContent = n; t.querySelector("span").textContent = n === 1 ? "Paar" : "Paare";
+  });
+}
+const auftakt = () => zwei ? SPIELER[dran][0] + " ist dran. " + (E.offen ? "Welche zwei Bilder sind gleich?" : "Tippen Sie auf eine Karte.")
+  : E.offen ? "Welche zwei Bilder sind gleich?" : "Tippen Sie auf eine Karte.";
 const sage = t => { $("ansage").textContent = t; };
 function vorderseite(m) {
   const v = document.createElement("div"), i = new Image(), name = E.namen && m.name;
@@ -241,6 +280,8 @@ function vorderseite(m) {
 async function spielen() {
   const r = ++runde;
   clearTimeout(zuUhr); offen = []; karten = []; gesperrtBis = 0;
+  zwei = E.zwei; dran = beginnt; if (zwei) beginnt = 1 - beginnt; // naechste Runde beginnt der andere
+  tafeln();
   $("tisch").replaceChildren(); zeige("spiel");
   sage(E.thema === "fotos" ? "Die Fotos werden geholt …" : "");
   const m = await motive(E.paare);
@@ -254,19 +295,20 @@ async function spielen() {
     b.onclick = e => { e.stopPropagation(); tippen(k); };
     zustand(k); $("tisch").append(b);
   });
-  auslegen(); sage(E.offen ? "Welche zwei Bilder sind gleich?" : "Tippen Sie auf eine Karte.");
+  auslegen(); sage(auftakt());
 }
 function zustand(k) {
   const auf = E.offen || k.paar || offen.includes(k);
   k.el.classList.toggle("auf", auf);
   k.el.classList.toggle("paar", k.paar);
+  k.el.classList.toggle("blau", zwei && k.paar && k.von === 1);
   k.el.classList.toggle("gewaehlt", E.offen && offen.includes(k));
   k.el.setAttribute("aria-label", "Karte " + k.nr + (auf ? ": " + (k.motiv.name || "Foto") : ", verdeckt"));
 }
 function ohneHilfe() { clearTimeout(hilfeUhr); karten.forEach(k => k.el.classList.remove("hilfe")); }
 function zudecken() {
   clearTimeout(zuUhr); const l = offen; offen = []; l.forEach(zustand);
-  sage(E.offen ? "Welche zwei Bilder sind gleich?" : "Tippen Sie auf eine Karte.");
+  sage(auftakt());
 }
 function tippen(k) {
   const jetzt = performance.now();
@@ -281,13 +323,15 @@ function tippen(k) {
     return;
   }
   if (offen[0].motiv === offen[1].motiv) {
-    offen.forEach(x => x.paar = true); offen.forEach(zustand); offen = [];
-    sage(name + "Schön, das ist ein Paar!");
-    if (karten.every(x => x.paar)) { const r = runde; setTimeout(() => { if (r === runde && seite === "spiel") endeZeigen(); }, 2600); }
+    offen.forEach(x => { x.paar = true; x.von = dran; }); offen.forEach(zustand); offen = [];
+    const fertig = karten.every(x => x.paar);
+    sage(name + "Schön, ein Paar" + (zwei ? " für " + SPIELER[dran][0] + "!" + (fertig ? "" : " Gleich noch einmal.") : "!")); tafeln();
+    if (fertig) { const r = runde; setTimeout(() => { if (r === runde && seite === "spiel") endeZeigen(); }, 2600); }
     return;
   }
   gesperrtBis = jetzt + 1300; // beide Bilder in Ruhe ansehen
-  sage("Zwei verschiedene Bilder. Tippen Sie einfach weiter.");
+  if (zwei) { dran = 1 - dran; tafeln(); }
+  sage(zwei ? "Zwei verschiedene Bilder. Jetzt ist " + SPIELER[dran][0] + " dran." : "Zwei verschiedene Bilder. Tippen Sie einfach weiter.");
   if (E.offen) zuUhr = setTimeout(zudecken, 2500);
   else if (E.zu) zuUhr = setTimeout(zudecken, E.zu * 1000 + 700);
 }
@@ -313,7 +357,12 @@ function gefundenGroesse() {
 }
 addEventListener("resize", () => { auslegen(); gefundenGroesse(); });
 function endeZeigen() {
-  $("gefunden").replaceChildren(...[...new Set(karten.map(k => k.motiv))].map(vorderseite));
+  // zu zweit: erst die Paare von Gold, dann die von Blau
+  const je = [...new Map(karten.map(k => [k.motiv, k])).values()].sort((a, b) => a.von - b.von);
+  $("gefunden").replaceChildren(...je.map(k => { const v = vorderseite(k.motiv); if (zwei) v.classList.add(SPIELER[k.von][1]); return v; }));
+  const [g, b] = [punkte(0), punkte(1)], wort = n => n + (n === 1 ? " Paar" : " Paare");
+  $("ergebnis").textContent = !zwei ? "Sie haben alle Paare gefunden." : g === b ? "Gold und Blau haben gleich viele: je " + wort(g) + "."
+    : (g > b ? "Gold" : "Blau") + " gewinnt mit " + Math.max(g, b) + " zu " + Math.min(g, b) + ". Ein schönes Spiel, Sie beide!";
   gefundenGroesse(); zeige("ende");
 }
 

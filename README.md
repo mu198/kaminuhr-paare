@@ -4,6 +4,7 @@ Ein ruhiges Bilderpaare-Spiel für Menschen mit Demenz, für Android-Tablets und
 
 - Große Karten mit klaren Bildern und Namen: Tiere, Garten, Obst & Gemüse, Zuhause und in der Weihnachtszeit Weihnachten
 - 2, 3, 4, 6 oder 8 Paare
+- Allein oder zu zweit abwechselnd (Gold gegen Blau); wer ein Paar findet, ist noch einmal dran
 - Kein Zeitdruck, keine Punkte, keine Töne, keine Werbung. Zwei verschiedene Bilder bleiben offen, bis jemand weitertippt.
 - Sanfte Hilfe: Passiert eine Weile nichts, leuchtet das gesuchte Bild langsam auf (abschaltbar)
 - Leichtere Spielart mit offenen Karten: nur die gleichen Bilder finden
